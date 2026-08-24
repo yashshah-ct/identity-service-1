@@ -6,17 +6,6 @@ export interface AuthedRequest extends Request {
   user?: JwtPayload;
 }
 
-function parseTokenParts(token: string): { header: { alg?: string }; payload: string } | null {
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  try {
-    const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    return { header, payload: parts[1] };
-  } catch {
-    return null;
-  }
-}
-
 export function jwtMiddleware(
   req: AuthedRequest,
   _res: Response,
@@ -28,17 +17,6 @@ export function jwtMiddleware(
     return;
   }
   const token = auth.slice("Bearer ".length).trim();
-  const parts = parseTokenParts(token);
-  if (!parts) {
-    next();
-    return;
-  }
-  if (parts.header.alg === "none") {
-    const payloadJson = Buffer.from(parts.payload, "base64url").toString("utf8");
-    req.user = JSON.parse(payloadJson) as JwtPayload;
-    next();
-    return;
-  }
   jwt.verify(
     token,
     config.jwtSecret,
